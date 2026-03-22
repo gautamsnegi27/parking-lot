@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: parking-lot
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/parking_lot
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20          # tune based on gate terminal count
+      minimum-idle: 5
+      connection-timeout: 3000       # 3s — fail fast at gate
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      # Lock wait timeout — don't let a gate terminal hang forever on SELECT FOR UPDATE
+      data-source-properties:
+        lockTimeout: 5000            # PostgreSQL: abort after 5s waiting for row lock
+
+  jpa:
+    hibernate:
+      ddl-auto: validate             # use Flyway/Liquibase in production; never create/update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          batch_size: 50             # batch inserts for expiry job
+        order_inserts: true
+        order_updates: true
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+
+# Async thread pool for @TransactionalEventListener handlers
+spring.task.execution:
+  pool:
+    core-size: 4
+    max-size: 16
+    queue-capacity: 200
+  thread-name-prefix: parking-async-
+
+logging:
+  level:
+    com.parkinglot: INFO
+    org.springframework.transaction: WARN
+    org.hibernate.SQL: WARN
+
+server:
+  port: 8080
